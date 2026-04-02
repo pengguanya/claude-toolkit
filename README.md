@@ -1,0 +1,46 @@
+# claude-toolkit
+
+A collection of [Claude Code](https://docs.anthropic.com/en/docs/claude-code) components: skills, MCP servers, rules, and agents.
+
+## Skills
+
+Skills are invocable commands for Claude Code (`/skill-name`). Install any skill individually:
+
+### sync-pass-bw
+
+Incremental sync between [pass](https://www.passwordstore.org/) (password-store) and [Bitwarden](https://bitwarden.com/) with LLM-powered fuzzy matching.
+
+- Detects password drift between pass and Bitwarden
+- Fuzzy-matches entries even when names differ (e.g., pass `Github/github.com/user` matches BW "GitHub")
+- Bitwarden as source of truth, pass as a deliberate subset
+- Browserpass-aware path handling
+
+**Prerequisites**: `bw` (Bitwarden CLI), `pass`, `jq`
+
+**Install**:
+```
+/install-skill https://github.com/pengguanya/claude-toolkit/tree/main/skills/sync-pass-bw
+```
+
+**Usage**:
+```
+/sync-pass-bw              # Status report (read-only)
+/sync-pass-bw sync         # Fix password mismatches (BW -> pass)
+/sync-pass-bw full         # Sync + structural cleanup suggestions
+```
+
+## MCP Servers
+
+*Coming soon* — Generic MCP servers usable across Claude Code, OpenCode, Kilocode, and any MCP-compatible tool.
+
+## Rules
+
+*Coming soon* — Reusable CLAUDE.md rule patterns.
+
+## Agents
+
+*Coming soon* — Reusable agent definitions.
+
+## License
+
+MIT
