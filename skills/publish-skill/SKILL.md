@@ -1,8 +1,8 @@
 ---
 name: publish-skill
-description: Promote, fork, or adopt skills between private and public repos
-allow-tools: Bash(*), Read, Write, Edit, Glob, Grep
-argument-hint: <promote|fork|adopt|status|diff> <skill-name> [--public-name <name>]
+description: "Promote, fork, or adopt skills between private and public repos"
+allow-tools: "Bash(*), Read, Write, Edit, Glob, Grep"
+argument-hint: "<promote|fork|adopt|status|diff> <skill-name> [--public-name <name>]"
 ---
 
 # Publish Skill

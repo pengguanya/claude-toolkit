@@ -1,8 +1,8 @@
 ---
 name: sync-pass-bw
-description: Sync pass (password-store) with Bitwarden — incremental sync with LLM-powered fuzzy matching, BW as source of truth
-allow-tools: Bash(*), Read, Glob, Grep
-argument-hint: [status|sync|full] [--session <KEY>]
+description: "Sync pass (password-store) with Bitwarden — incremental sync with LLM-powered fuzzy matching, BW as source of truth"
+allow-tools: "Bash(*), Read, Glob, Grep"
+argument-hint: "[status|sync|full] [--session <KEY>]"
 ---
 
 # Sync pass <-> Bitwarden
