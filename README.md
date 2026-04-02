@@ -18,8 +18,10 @@ Incremental sync between [pass](https://www.passwordstore.org/) (password-store)
 **Prerequisites**: `bw` (Bitwarden CLI), `pass`, `jq`
 
 **Install**:
-```
-/install-skill https://github.com/pengguanya/claude-toolkit/tree/main/skills/sync-pass-bw
+```bash
+mkdir -p ~/.claude/skills/sync-pass-bw
+curl -sL https://raw.githubusercontent.com/pengguanya/claude-toolkit/main/skills/sync-pass-bw/SKILL.md \
+  -o ~/.claude/skills/sync-pass-bw/SKILL.md
 ```
 
 **Usage**:
@@ -39,8 +41,10 @@ Manage skills between a private `~/.claude/skills/` directory and a public toolk
 - Built-in personal content scanner with interactive approval
 
 **Install**:
-```
-/install-skill https://github.com/pengguanya/claude-toolkit/tree/main/skills/publish-skill
+```bash
+mkdir -p ~/.claude/skills/publish-skill
+curl -sL https://raw.githubusercontent.com/pengguanya/claude-toolkit/main/skills/publish-skill/SKILL.md \
+  -o ~/.claude/skills/publish-skill/SKILL.md
 ```
 
 **Usage**:
