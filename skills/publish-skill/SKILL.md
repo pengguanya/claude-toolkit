@@ -7,11 +7,39 @@ argument-hint: <promote|fork|adopt|status|diff> <skill-name> [--public-name <nam
 
 # Publish Skill
 
-Manage skills between a private skills directory (`~/.claude/skills/`) and a public toolkit repo.
+Manage skills between a private skills directory and a public toolkit repo.
 
-**Before using**: Set these paths for your setup by editing this file:
-- `TOOLKIT_DIR`: Path to your public toolkit repo (default: `~/tools/claude-toolkit`)
-- `TOOLKIT_SKILLS`: Skills subdirectory within the toolkit (default: `$TOOLKIT_DIR/skills`)
+## Configuration
+
+This skill stores its configuration in a JSON file next to this SKILL.md:
+
+```
+<skill-base-dir>/config.json
+```
+
+The config file contains:
+```json
+{
+  "SKILLS_DIR": "~/.claude/skills",
+  "TOOLKIT_DIR": "~/path/to/your/toolkit",
+  "TOOLKIT_SKILLS": "~/path/to/your/toolkit/skills"
+}
+```
+
+### First-run setup
+
+Before executing ANY workflow, check if `config.json` exists in this skill's directory. If it does NOT exist:
+
+1. Tell the user: "This is your first time running publish-skill. I need to know where your toolkit repo and skills directory are."
+2. Ask for **SKILLS_DIR** — "Where are your Claude Code skills stored?" (default: `~/.claude/skills`)
+3. Ask for **TOOLKIT_DIR** — "Where is your public toolkit git repo?" (no default — user must provide this)
+4. Set **TOOLKIT_SKILLS** to `$TOOLKIT_DIR/skills` and confirm with user
+5. Write the config to `config.json` next to this SKILL.md
+6. Continue with the requested workflow
+
+If `config.json` exists, read it and use those values for all paths below.
+
+All commands below use `$SKILLS_DIR`, `$TOOLKIT_DIR`, and `$TOOLKIT_SKILLS` — substitute the values from config.json.
 
 ## Arguments
 
@@ -26,24 +54,18 @@ Manage skills between a private skills directory (`~/.claude/skills/`) and a pub
 | `diff <skill-name>` | For forked skills: show diff between private and public versions |
 | Empty or `help` | Explain available modes |
 
-## Key Paths
-
-- Private skills: `~/.claude/skills/<name>/`
-- Public skills: `~/tools/claude-toolkit/skills/<name>/`
-- Toolkit README: `~/tools/claude-toolkit/README.md`
-
 ## Workflow: Status
 
 Run this first to understand the current state.
 
 ```bash
 # List all skills and their status
-for dir in ~/.claude/skills/*/; do
+for dir in $SKILLS_DIR/*/; do
   name=$(basename "$dir")
   if [ -L "${dir%/}" ]; then
     target=$(readlink -f "${dir%/}")
     echo "SYMLINKED  $name -> $target"
-  elif [ -d ~/tools/claude-toolkit/skills/"$name" ]; then
+  elif [ -d $TOOLKIT_SKILLS/"$name" ]; then
     echo "FORKED     $name (private + public versions)"
   else
     echo "PRIVATE    $name"
@@ -51,9 +73,9 @@ for dir in ~/.claude/skills/*/; do
 done
 
 # Show public skills not installed locally
-for dir in ~/tools/claude-toolkit/skills/*/; do
+for dir in $TOOLKIT_SKILLS/*/; do
   name=$(basename "$dir")
-  [ -e ~/.claude/skills/"$name" ] || echo "PUBLIC_ONLY $name (not installed locally)"
+  [ -e $SKILLS_DIR/"$name" ] || echo "PUBLIC_ONLY $name (not installed locally)"
 done
 ```
 
@@ -61,7 +83,7 @@ Present as a table:
 
 | Skill | Status | Notes |
 |---|---|---|
-| my-skill | SYMLINKED | -> ~/tools/claude-toolkit/skills/my-skill |
+| my-skill | SYMLINKED | -> $TOOLKIT_SKILLS/my-skill |
 | other-skill | PRIVATE | local only |
 | ... | ... | ... |
 
@@ -71,9 +93,9 @@ Moves a private skill to the public toolkit and replaces local with a symlink.
 
 ### Preconditions (check ALL before proceeding)
 
-1. Skill exists at `~/.claude/skills/<name>/` and is a directory (not a symlink)
-2. `~/tools/claude-toolkit/` exists and is a git repo
-3. No existing public skill with same name in `~/tools/claude-toolkit/skills/`
+1. Skill exists at `$SKILLS_DIR/<name>/` and is a directory (not a symlink)
+2. `$TOOLKIT_DIR/` exists and is a git repo
+3. No existing public skill with same name in `$TOOLKIT_SKILLS/`
 
 If any precondition fails, report the issue and stop.
 
@@ -86,8 +108,8 @@ Read ALL files in the skill directory (SKILL.md, scripts, configs) and scan for 
 **Step 2 — Create generalized copy in toolkit**
 
 ```bash
-mkdir -p ~/tools/claude-toolkit/skills/<name>
-cp -r ~/.claude/skills/<name>/* ~/tools/claude-toolkit/skills/<name>/
+mkdir -p $TOOLKIT_SKILLS/<name>
+cp -r $SKILLS_DIR/<name>/* $TOOLKIT_SKILLS/<name>/
 ```
 
 Apply the user-approved generalizations to the public copy. Do NOT modify the private version.
@@ -98,24 +120,25 @@ Verify the toolkit copy is complete before deleting the original:
 
 ```bash
 # Verify the copy is readable
-test -f ~/tools/claude-toolkit/skills/<name>/SKILL.md || { echo "ERROR: toolkit copy failed"; exit 1; }
+test -f $TOOLKIT_SKILLS/<name>/SKILL.md || { echo "ERROR: toolkit copy failed"; exit 1; }
 
-# Safe removal and symlink
-rm -rf ~/.claude/skills/<name>
-ln -s "$HOME/tools/claude-toolkit/skills/<name>" ~/.claude/skills/<name>
+# Safe removal and symlink — use absolute path for symlink target
+TOOLKIT_SKILLS_ABS=$(cd $TOOLKIT_SKILLS && pwd)
+rm -rf $SKILLS_DIR/<name>
+ln -s "$TOOLKIT_SKILLS_ABS/<name>" $SKILLS_DIR/<name>
 
 # Verify the symlink works
-test -f ~/.claude/skills/<name>/SKILL.md || { echo "ERROR: symlink broken"; exit 1; }
+test -f $SKILLS_DIR/<name>/SKILL.md || { echo "ERROR: symlink broken"; exit 1; }
 ```
 
 **Step 4 — Update toolkit README**
 
-Add an entry for the new skill under the Skills section in `~/tools/claude-toolkit/README.md`. Follow the existing format: heading, description bullets, prerequisites, install command, usage examples.
+Add an entry for the new skill under the Skills section in `$TOOLKIT_DIR/README.md`. Follow the existing format: heading, description bullets, prerequisites, install command, usage examples.
 
 **Step 5 — Commit and push toolkit**
 
 ```bash
-cd ~/tools/claude-toolkit
+cd $TOOLKIT_DIR
 git add skills/<name>/ README.md
 git commit -m "Add <name> skill"
 ```
@@ -124,7 +147,7 @@ Ask the user before pushing: "Push to GitHub now?"
 
 **Step 6 — Verify**
 
-Run the status check to confirm the skill shows as SYMLINKED. Verify `~/.claude/skills/<name>/SKILL.md` is readable through the symlink.
+Run the status check to confirm the skill shows as SYMLINKED. Verify `$SKILLS_DIR/<name>/SKILL.md` is readable through the symlink.
 
 ## Workflow: Fork
 
@@ -141,8 +164,8 @@ Use `--public-name` if provided, otherwise ask user. Default: same name. If same
 **Step 3 — Create public copy**
 
 ```bash
-mkdir -p ~/tools/claude-toolkit/skills/<public-name>
-cp -r ~/.claude/skills/<name>/* ~/tools/claude-toolkit/skills/<public-name>/
+mkdir -p $TOOLKIT_SKILLS/<public-name>
+cp -r $SKILLS_DIR/<name>/* $TOOLKIT_SKILLS/<public-name>/
 ```
 
 **Step 4 — Generalize the public copy**
@@ -155,7 +178,7 @@ Apply user-approved generalizations. Update the `name:` field in frontmatter to 
 
 **Step 7 — Commit and push toolkit** (same as promote step 5, ask before push)
 
-**Step 8 — Inform user**: "Private version at `~/.claude/skills/<name>` is unchanged. Public version at `~/tools/claude-toolkit/skills/<public-name>`. These are independent — changes to one don't affect the other."
+**Step 8 — Inform user**: "Private version at `$SKILLS_DIR/<name>` is unchanged. Public version at `$TOOLKIT_SKILLS/<public-name>`. These are independent — changes to one don't affect the other."
 
 ## Workflow: Adopt
 
@@ -167,7 +190,7 @@ Installs a public skill and makes it a private tracked skill.
 
 If the argument is a skill name that exists in the toolkit:
 ```bash
-cp -r ~/tools/claude-toolkit/skills/<name> ~/.claude/skills/<name>
+cp -r $TOOLKIT_SKILLS/<name> $SKILLS_DIR/<name>
 ```
 
 If the argument is a URL, use the install-skill mechanism if available, or manually download and extract.
@@ -179,7 +202,7 @@ If the argument is a URL, use the install-skill mechanism if available, or manua
 For forked skills (where both private and public versions exist), show the difference.
 
 ```bash
-diff -u ~/tools/claude-toolkit/skills/<name>/SKILL.md ~/.claude/skills/<name>/SKILL.md
+diff -u $TOOLKIT_SKILLS/<name>/SKILL.md $SKILLS_DIR/<name>/SKILL.md
 ```
 
 If names differ between private and public, check all public skill SKILL.md frontmatter `name:` fields to find the match. If no public version exists, report that.
@@ -204,7 +227,7 @@ Let the user approve each change before applying.
 
 - **NEVER** auto-push to GitHub without user confirmation
 - **NEVER** delete the private version during a fork operation
-- **ALWAYS** verify the symlink works after promote (check that `~/.claude/skills/<name>/SKILL.md` is readable)
+- **ALWAYS** verify the symlink works after promote (check that `$SKILLS_DIR/<name>/SKILL.md` is readable)
 - **ALWAYS** update the toolkit README when adding a public skill
 - **ALWAYS** check for name conflicts before promote/fork
 - If generalization would make the skill useless (too much personal content), recommend fork over promote
