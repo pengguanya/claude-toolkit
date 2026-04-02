@@ -29,6 +29,29 @@ Incremental sync between [pass](https://www.passwordstore.org/) (password-store)
 /sync-pass-bw full         # Sync + structural cleanup suggestions
 ```
 
+### publish-skill
+
+Manage skills between a private `~/.claude/skills/` directory and a public toolkit repo. Supports promoting (move + symlink), forking (independent copies), and adopting skills.
+
+- Promote: move a private skill to the toolkit, replace local with symlink
+- Fork: create a generalized public copy while keeping the private version
+- Adopt: install a public skill as a local private copy
+- Built-in personal content scanner with interactive approval
+
+**Install**:
+```
+/install-skill https://github.com/pengguanya/claude-toolkit/tree/main/skills/publish-skill
+```
+
+**Usage**:
+```
+/publish-skill status                          # See all skills and their status
+/publish-skill promote <skill-name>            # Move to toolkit + symlink
+/publish-skill fork <skill-name>               # Public copy, keep private
+/publish-skill adopt <skill-name-or-url>       # Install as private
+/publish-skill diff <skill-name>               # Compare forked versions
+```
+
 ## MCP Servers
 
 *Coming soon* — Generic MCP servers usable across Claude Code, OpenCode, Kilocode, and any MCP-compatible tool.
