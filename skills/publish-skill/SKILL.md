@@ -103,20 +103,60 @@ If any precondition fails, report the issue and stop.
 
 **Step 1 — Analyze for personal content**
 
-Read ALL files in the skill directory (SKILL.md, scripts, configs) and scan for personal/sensitive content using the generalization rules below. Present each finding to the user and ask which to generalize.
+Read ALL files in the skill directory (SKILL.md, scripts, configs) and scan for personal/sensitive content using the generalization rules below.
+
+If **no personal/sensitive content** is found, show the user a clean review:
+- For files **under 200 lines**: print the content directly to the terminal so the user can review inline.
+- For files **200 lines or more**: open the file in the user's editor (`$EDITOR`, default `less`) so they can review comfortably: `${EDITOR:-less} "$filepath"`
+
+After showing, confirm: "No personal/sensitive content found. Proceed with publishing as-is?"
+
+If personal content **is** found, present each finding to the user and ask which to generalize.
+
+**Step 1b — Detect companion files**
+
+List all files in the skill directory beyond `SKILL.md`. For each extra file (e.g., `LESSONS_LEARNED.md`, `CHANGELOG.md`, `notes.md`, helper scripts):
+
+1. Check if `SKILL.md` references the file (grep for the filename in SKILL.md)
+2. Classify the file:
+   - **Referenced by SKILL.md** — required for the skill to work, include by default
+   - **Not referenced** — companion/documentation file, not needed by the skill
+
+For any **non-referenced** files, prompt the user with a list:
+
+> The following files are not referenced by SKILL.md and are not required for the skill:
+> - `LESSONS_LEARNED.md` (19 KB)
+> - `notes.md` (3 KB)
+>
+> Include these in the public toolkit? (Select which to include, or skip all)
+
+Files the user excludes should be:
+- Kept in their current location if this is a **fork**
+- Moved to `$SKILLS_DIR-local/<name>/` if this is a **promote** (since the original directory will become a symlink)
 
 **Step 2 — Create generalized copy in toolkit**
 
 ```bash
 mkdir -p $TOOLKIT_SKILLS/<name>
-cp -r $SKILLS_DIR/<name>/* $TOOLKIT_SKILLS/<name>/
+# Copy only the files selected for publishing (always includes SKILL.md)
+cp $SKILLS_DIR/<name>/SKILL.md $TOOLKIT_SKILLS/<name>/
+# Copy any additional files the user approved
+# cp $SKILLS_DIR/<name>/<approved-file> $TOOLKIT_SKILLS/<name>/
 ```
 
 Apply the user-approved generalizations to the public copy. Do NOT modify the private version.
 
 **Step 3 — Replace local skill with symlink**
 
-Verify the toolkit copy is complete before deleting the original:
+If any companion files were **excluded** from publishing in Step 1b, move them to `$SKILLS_DIR-local/<name>/` before replacing the directory with a symlink:
+
+```bash
+# Move excluded companion files to local-only storage
+mkdir -p $SKILLS_DIR-local/<name>
+mv $SKILLS_DIR/<name>/<excluded-file> $SKILLS_DIR-local/<name>/
+```
+
+Then create the symlink:
 
 ```bash
 # Verify the copy is readable
@@ -130,6 +170,10 @@ ln -s "$TOOLKIT_SKILLS_ABS/<name>" $SKILLS_DIR/<name>
 # Verify the symlink works
 test -f $SKILLS_DIR/<name>/SKILL.md || { echo "ERROR: symlink broken"; exit 1; }
 ```
+
+If companion files were moved, inform the user:
+> Local-only files preserved at `$SKILLS_DIR-local/<name>/`:
+> - `LESSONS_LEARNED.md`
 
 **Step 4 — Update toolkit README**
 
@@ -159,13 +203,17 @@ Creates a public version while keeping the private version intact. Use when the 
 
 Use `--public-name` if provided, otherwise ask user. Default: same name. If same name conflicts with an existing toolkit skill, suggest alternatives.
 
-**Step 2 — Analyze for personal content** (same as promote step 1 — scan ALL files, not just SKILL.md)
+**Step 2 — Analyze for personal content** (same as promote Step 1 — scan ALL files, present clean review or findings)
+
+**Step 2b — Detect companion files** (same as promote Step 1b — prompt user which non-referenced files to include)
 
 **Step 3 — Create public copy**
 
 ```bash
 mkdir -p $TOOLKIT_SKILLS/<public-name>
-cp -r $SKILLS_DIR/<name>/* $TOOLKIT_SKILLS/<public-name>/
+# Copy only the files selected for publishing (always includes SKILL.md)
+cp $SKILLS_DIR/<name>/SKILL.md $TOOLKIT_SKILLS/<public-name>/
+# Copy any additional files the user approved
 ```
 
 **Step 4 — Generalize the public copy**
