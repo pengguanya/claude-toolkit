@@ -56,6 +56,31 @@ curl -sL https://raw.githubusercontent.com/pengguanya/claude-toolkit/main/skills
 /publish-skill diff <skill-name>               # Compare forked versions
 ```
 
+### pdf-extract
+
+Extract any PDF into structured Markdown with extracted PNG images and a YAML manifest. Agentic OCR powered by Claude.
+
+- Builds a page map before extracting anything — the foundation of correct extraction
+- Extracts text with LaTeX math support, tables, and structured headings
+- Crops and extracts figures/diagrams as individual PNGs with three-part references (HTML comment, image link, blockquote description)
+- Generates a YAML manifest as the single source of truth
+- Creates a reproducible `extract_images.sh` script
+- Adapts to document types: reports, manuals, forms, presentations
+
+**Prerequisites**: `poppler-utils` (for `pdftoppm`), `imagemagick` (for `convert`)
+
+**Install**:
+```bash
+mkdir -p ~/.claude/skills/pdf-extract
+curl -sL https://raw.githubusercontent.com/pengguanya/claude-toolkit/main/skills/pdf-extract/SKILL.md \
+  -o ~/.claude/skills/pdf-extract/SKILL.md
+```
+
+**Usage**:
+```
+/pdf-extract                # Then provide a PDF path when prompted
+```
+
 ## MCP Servers
 
 *Coming soon* — Generic MCP servers usable across Claude Code, OpenCode, Kilocode, and any MCP-compatible tool.
